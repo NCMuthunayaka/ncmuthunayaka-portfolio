@@ -18,7 +18,7 @@ Complete this section first. IDs and public URLs are safe to enter. Never enter 
 
 **Sanity dataset name:** production — proposed; enter the actual name
 
-**Public dataset confirmed:** Choose: Yes / Not yet / Need help
+**Public dataset confirmed:** Choose: Yes / Not yet / Need hel
 
 **Sanity Studio URL:** Pending
 
