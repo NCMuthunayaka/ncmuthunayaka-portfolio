@@ -1,0 +1,16 @@
+import { writeFile } from 'node:fs/promises'
+import { fallbackProjects } from '../frontend/src/lib/content.mjs'
+const projects = fallbackProjects.map(p => ({ _id: `drafts.project-${p.slug}`, _type: 'project', title: p.title, slug: { _type: 'slug', current: p.slug }, summary: p.description, problem: p.problem, role: p.contribution, result: p.result, stack: p.tags, category: p.category, featured: true, repoURL: p.repo, ...(p.demo ? { demoURL: p.demo } : {}), attribution: p.attribution, stage: 'complete' }))
+Object.assign(projects[0], {
+  role: 'I implemented harvest-volume forecasting with LightGBM, price forecasting using SARIMAX and LightGBM, the Supply Pressure Index, and a linear-programming optimizer for crop-area and storage planning.',
+  attribution: 'DARKBITE team project. Rashmika H.G.K. contributed to dashboards, model-evaluation screens, authentication, farmer/officer features, API integration and tests. Heshan Deemantha contributed to deployment infrastructure, CI, Docker and Railway configuration, API clients, authentication and frontend improvements. These owner-supplied summaries are not an exhaustive allocation of work. Deployment responsibilities remain to be clarified.',
+  result: 'Owner-reported walk-forward backtests (data version 7fd582fe) used at least 36 months of training data, six-month steps and one- to three-month horizons. One-month price WAPE: chilli 10.08% versus SARIMAX 13.23%; big onion 14.74% versus 33.34%. Chilli supply WAPE: 14.29% versus seasonal naive 19.47%. Big-onion supply used the stronger seasonal-naive baseline. Preliminary: model selection and scoring shared a validation window; some supply inputs were planned or modelled. The scoreboard has not been independently verified. These are not independent test results or guarantees of future performance.',
+  decisions: 'LightGBM captures nonlinear relationships in lagged prices, weather and tabular features. SARIMAX and seasonal naive provide benchmarks; the system uses a baseline when it outperforms ML.',
+  improvements: ['Separate selection from final testing and publish a reproducible evaluation.', 'Collect verified district-level planting and harvest observations.', 'Calibrate crop-specific intervals and evaluate each forecast horizon separately.'],
+})
+projects.push(
+  { _id: 'drafts.project-learnify', _type: 'project', title: 'WhisperHive', slug: { _type: 'slug', current: 'whisperhive' }, summary: 'A student productivity platform, formerly known as Learnify.', stage: 'complete', stack: ['React', 'Flask', 'MySQL', 'OpenAI API'], repoURL: 'https://github.com/NCMuthunayaka/Learnify-Web-capstone', role: 'Individual contribution details are awaiting owner review.', featured: false },
+  { _id: 'drafts.project-wadalink', _type: 'project', title: 'WadaLink', slug: { _type: 'slug', current: 'wadalink' }, summary: 'An AI service marketplace with equipment rental, currently in progress.', stage: 'in-progress', repoURL: 'https://github.com/NCMuthunayaka/WadaLink', role: 'Individual contribution details are awaiting owner review.', featured: false },
+)
+await writeFile('studio/launch-project-drafts.ndjson', projects.map(p => JSON.stringify(p)).join('\n') + '\n')
+console.log('Prepared four project drafts locally. Nothing uploaded or published. Import without replacement to preserve existing CMS work.')
