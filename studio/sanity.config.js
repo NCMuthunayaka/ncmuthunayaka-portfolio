@@ -9,7 +9,10 @@ export default defineConfig({
   dataset: process.env.SANITY_STUDIO_DATASET || 'production',
   plugins: [structureTool({ structure: (S, context) => S.list().title('Content').items([
     S.listItem().title('Profile').id('profile').child(S.document().schemaType('profile').documentId('profile')),
-    orderableDocumentListDeskItem({ type: 'project', S, context }),
+    S.listItem().title('Add a project card').id('add-project').child(S.document().schemaType('project')),
+    S.listItem().title('Write a blog article').id('add-post').child(S.document().schemaType('post')),
+    S.divider(),
+    orderableDocumentListDeskItem({ type: 'project', title: 'Project cards — drag to reorder', S, context }),
     ...S.documentTypeListItems().filter(item => !['profile', 'project'].includes(item.getId())),
   ]) })],
   schema: { types: schemaTypes, templates: templates => templates.filter(t => t.schemaType !== 'profile') },
