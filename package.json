@@ -6,6 +6,13 @@
     "dev": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
     "preview": "npm --prefix frontend run preview",
-    "install:frontend": "npm --prefix frontend install"
+    "install:frontend": "npm --prefix frontend install",
+    "check": "npm --prefix frontend run lint && npm --prefix frontend run typecheck && npm --prefix frontend test",
+    "test:browser": "node scripts/run-browser-tests.cjs",
+    "build:check": "node scripts/build-check.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@axe-core/playwright": "4.14.1"
   }
 }

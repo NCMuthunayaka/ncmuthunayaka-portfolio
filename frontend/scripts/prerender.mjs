@@ -16,6 +16,7 @@ const routes = [
   ...content.posts.map(p => ['/blog/' + p.slug, p.title, p.excerpt, p.coverURL]),
 ]
 const shell = await readFile('dist/index.html', 'utf8')
+await writeFile('dist/routes.json', JSON.stringify(routes.map(([path, title]) => ({ path, title })), null, 2))
 for (const [path, title, description, image] of routes) {
   const url = base ? base + path : null
   const og = safeURL(image) || safeURL(env.OG_IMAGE_URL)

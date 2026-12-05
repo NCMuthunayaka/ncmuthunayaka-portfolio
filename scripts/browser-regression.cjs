@@ -1,0 +1,64 @@
+const { chromium } = require('@playwright/test')
+const assert = require('node:assert/strict')
+const origin = process.env.BASE_URL || 'http://127.0.0.1:5173'
+const project = { _id: 'test-project', id: 'test-project', title: 'Test project', slug: 'test-project', description: 'A test case study', category: 'Data tools', tags: ['Python'], improvements: ['More testing'], metrics: ['Verified test metric'], featured: true, stage: 'in-progress', contribution: 'Test contribution', result: 'Test result', repo: 'https://example.com/source' }
+const block = (key, text, level = 1) => ({ _type: 'block', _key: key, style: 'normal', listItem: 'number', level, markDefs: [], children: [{ _type: 'span', _key: key + 's', text, marks: [] }] })
+const fixture = { profile: { name: 'Test Owner', intro: 'Test profile introduction', availability: 'June 2027', skills: ['Python'] }, projects: [project], posts: [{ title: 'Test article', slug: 'test-article', excerpt: 'Test excerpt', body: [block('one', 'First item'), block('nested', 'Nested item', 2), block('two', 'Second item')] }], activities: [], faqs: [] }
+;(async () => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) })
+  try {
+    const context = await browser.newContext({ reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    const errors = []; page.on('pageerror', e => errors.push(e.message))
+    let outage = false
+    await page.route('**/*.api.sanity.io/**', route => outage ? route.abort() : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ result: fixture }) }))
+    for (const width of [360, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const path of ['/', '/projects', '/projects/test-project', '/about', '/resume', '/contact', '/assistant', '/blog', '/blog/test-article', '/nope']) {
+        await page.goto(origin + path)
+        await page.getByText('Test Owner', { exact: true }).first().waitFor()
+        assert.equal(await page.locator('main h1').count(), 1, path)
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width} ${path}`)
+      }
+    }
+    await page.goto(origin + '/projects')
+    await page.getByRole('button', { name: 'Data tools', exact: true }).click()
+    assert.equal(await page.locator('.project-card').count(), 1)
+    await page.getByText('Verified test metric', { exact: true }).waitFor()
+    await page.goto(origin + '/blog/test-article')
+    await page.locator('.article-body ol ol').waitFor()
+    assert.equal(await page.locator('.article-body ol').count(), 2)
+    await page.goto(origin + '/assistant')
+    await page.getByRole('button', { name: 'What internship are you seeking?' }).waitFor()
+    await page.getByLabel('Ask about the portfolio', { exact: true }).fill('When are you available?')
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await page.locator('.assistant-panel [role=status]').getByText(/June 2027/).waitFor()
+    let apiMode = 'success'
+    await page.route('http://assistant.test/api/ask', route => route.fulfill({ status: apiMode === 'quota' ? 429 : 200, contentType: 'application/json', body: JSON.stringify(apiMode === 'malformed' ? { answer: null } : { answer: 'Grounded fixture answer', sources: [null, { title: 'Evidence', url: '/projects/test-project' }] }) }))
+    const askApi = async () => {
+      await page.getByLabel('Ask about the portfolio', { exact: true }).fill('Describe forecast evaluation')
+      await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    }
+    await askApi()
+    await page.getByText('Grounded fixture answer', { exact: true }).waitFor()
+    await page.getByRole('link', { name: 'Evidence', exact: true }).waitFor()
+    for (const mode of ['quota', 'malformed']) {
+      apiMode = mode
+      await askApi()
+      await page.getByText('The assistant service is unavailable. Showing the available portfolio guidance.', { exact: true }).waitFor()
+    }
+    outage = true
+    await page.goto(origin + '/projects/test-project')
+    await page.getByRole('heading', { name: 'Project temporarily unavailable' }).waitFor()
+    outage = false
+    await page.getByRole('button', { name: 'Retry', exact: true }).click()
+    await page.getByRole('heading', { name: 'Test project', exact: true }).waitFor()
+    await page.setViewportSize({ width: 360, height: 900 })
+    await page.getByRole('button', { name: 'Toggle navigation' }).click(); await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('button', { name: 'Toggle navigation' }).getAttribute('aria-expanded'), 'false')
+    await page.getByRole('button', { name: 'Open portfolio guide' }).click(); await page.keyboard.press('Escape')
+    assert.equal(await page.locator('#companion-panel').count(), 0)
+    assert.deepEqual(errors, [])
+    console.log('Passed 30 fixture route/viewport checks, filters, metrics, nested numbered lists, availability alias, assistant API/quota/malformed responses, outage/retry, Escape, and browser exception checks. Fixtures do not verify live CMS permissions.')
+  } finally { await browser.close() }
+})().catch(e => { console.error(e); process.exitCode = 1 })
