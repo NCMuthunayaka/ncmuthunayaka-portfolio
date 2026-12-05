@@ -1,0 +1,19 @@
+.nav-link,.menu-button,.project-filters button,.footer-top nav a,.footer-bottom button { min-height:44px; display:inline-flex; align-items:center; }
+.menu-button { min-width:44px; justify-content:center; }
+@media(min-width:801px) { .menu-button { display:none; } }
+.content-error { padding:1rem; border:1px solid var(--line); border-radius:.5rem; }
+.content-error button { margin-right:1rem; min-height:44px; }
+.empty-state a { display:inline-block; padding:.75rem 0; text-decoration:underline; }
+.assistant-panel [role=status] p { white-space:pre-line; }
+.companion-panel header button { min-width:44px; min-height:44px; }
+.project-metrics { grid-column:1/-1; padding-left:1.2rem; }
+.site-header .brand-name { max-width:180px; overflow-wrap:anywhere; }
+.hero-kicker,.status,.eyebrow,.project-filters button { font-size:12px; }
+@media(max-width:600px) {
+  .site-header .brand-name { max-width:105px; font-size:12px; }
+  .companion-trigger .orbit-stage { display:none; }
+  .companion-trigger .companion-label { min-height:44px; min-width:110px; border:1px solid #6286a9; border-radius:24px; background:#102a44; }
+  .companion-panel { bottom:56px; max-height:calc(100dvh - 90px); }
+  .companion-widget { bottom:10px; right:10px; }
+  main { padding-bottom:70px; }
+}
