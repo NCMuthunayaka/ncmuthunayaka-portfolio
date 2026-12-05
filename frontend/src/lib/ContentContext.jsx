@@ -6,15 +6,20 @@ export function ContentProvider({ children }) {
   const configured = Boolean(import.meta.env.VITE_SANITY_PROJECT_ID)
   const [content, setContent] = useState(configured ? { profile: fallbackProfile, projects: [], posts: [], activities: [], faqs: [] } : fallbackContent)
   const [status, setStatus] = useState(configured ? 'loading' : 'local')
+  const [revision, setRevision] = useState(0)
+  const retry = () => setRevision(v => v + 1)
   useEffect(() => {
     if (!configured) return
     let active = true
+    let controller
     const refresh = async () => { try {
-      const data = await fetchContent({ projectId: import.meta.env.VITE_SANITY_PROJECT_ID, dataset: import.meta.env.VITE_SANITY_DATASET || 'production' })
+      controller?.abort()
+      controller = new AbortController()
+      const data = await fetchContent({ projectId: import.meta.env.VITE_SANITY_PROJECT_ID, dataset: import.meta.env.VITE_SANITY_DATASET || 'production', signal: controller.signal })
       if (active) { setContent(data); setStatus('ready') }
     } catch { if (active) { setContent({ profile: fallbackProfile, projects: [], posts: [], activities: [], faqs: [] }); setStatus('error') } } }
-    refresh(); const timer = setInterval(refresh, 60000)
-    return () => { active = false; clearInterval(timer) }
-  }, [configured])
-  return <Context.Provider value={{ ...content, status }}>{children}</Context.Provider>
+    setStatus('loading'); refresh(); const timer = setInterval(refresh, 60000)
+    return () => { active = false; controller?.abort(); clearInterval(timer) }
+  }, [configured, revision])
+  return <Context.Provider value={{ ...content, status, retry }}>{children}</Context.Provider>
 }

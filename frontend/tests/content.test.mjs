@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fetchContent, safeURL, validSlug, fallbackContent } from '../src/lib/content.mjs'
+
+test('nullable and malformed CMS arrays do not break readers', async () => {
+  const data = await fetchContent({ projectId: 'example' }, async () => ({ ok: true, json: async () => ({ result: { profile: { skills: null }, projects: [{ slug: 'test', tags: 'invalid', improvements: null }], posts: [{ slug: 'test', body: null }], faqs: [null, {}] } }) }))
+  assert.ok(Array.isArray(data.profile.skills))
+  assert.deepEqual(data.projects[0].tags, [])
+  assert.deepEqual(data.posts[0].body, [])
+  assert.deepEqual(data.faqs, [])
+})
 test('unapproved articles and Learnify are absent from local public content', () => {
   assert.equal(fallbackContent.posts.length, 0)
   assert.equal(fallbackContent.projects.some(p => p.title === 'Learnify'), false)

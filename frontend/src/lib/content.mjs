@@ -41,16 +41,23 @@ export const query = `{
  "activities": *[_type == "activity"] | order(order asc),
  "faqs": *[_type == "faq" && visibleToAssistant == true]{question, shortAnswer, linkedSourceURL}
 }`
-export async function fetchContent({ projectId, dataset = 'production' }, fetcher = fetch) {
+export async function fetchContent({ projectId, dataset = 'production', signal }, fetcher = fetch) {
   if (!projectId) return fallbackContent
   if (!/^[a-z0-9-]+$/.test(projectId) || !/^[a-zA-Z0-9_-]+$/.test(dataset)) throw new Error('Invalid CMS configuration')
   const url = new URL(`https://${projectId}.api.sanity.io/v2025-02-19/data/query/${dataset}`)
   url.searchParams.set('perspective', 'published'); url.searchParams.set('query', query)
-  const response = await fetcher(url, { signal: AbortSignal.timeout(10000) })
+  const response = await fetcher(url, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000) })
   if (!response.ok) throw new Error('Content is temporarily unavailable')
   const { result } = await response.json()
   if (!result || !Array.isArray(result.projects) || !Array.isArray(result.posts)) throw new Error('Invalid CMS response')
-  return { profile: { ...fallbackProfile, ...result.profile },
-    projects: result.projects.filter(p => validSlug(p.slug)).map(p => ({ ...p, tags: p.tags || [], improvements: p.improvements || [], type: p.stage === 'complete' ? 'Complete' : p.stage === 'in-progress' ? 'In progress' : p.category || 'Project', tone: 'blue' })),
-    posts: result.posts.filter(p => validSlug(p.slug)), activities: result.activities || [], faqs: result.faqs || [] }
+  const strings = value => Array.isArray(value) ? value.filter(v => typeof v === 'string') : []
+  const profile = { ...fallbackProfile, ...Object.fromEntries(Object.entries(result.profile || {}).filter(([, v]) => v != null)) }
+  profile.skills = strings(profile.skills)
+  profile.github = safeURL(profile.github) || fallbackProfile.github
+  profile.linkedin = safeURL(profile.linkedin) || fallbackProfile.linkedin
+  return { profile,
+    projects: result.projects.filter(p => p && validSlug(p.slug)).map(p => ({ ...p, tags: strings(p.tags), metrics: strings(p.metrics), improvements: strings(p.improvements), category: p.category || 'Other', type: p.stage === 'complete' ? 'Complete' : p.stage === 'in-progress' ? 'In progress' : p.category || 'Project', tone: 'blue' })),
+    posts: result.posts.filter(p => p && validSlug(p.slug)).map(p => ({ ...p, tags: strings(p.tags), body: Array.isArray(p.body) ? p.body : [] })),
+    activities: Array.isArray(result.activities) ? result.activities.filter(Boolean) : [],
+    faqs: Array.isArray(result.faqs) ? result.faqs.filter(f => f && typeof f.question === 'string' && typeof f.shortAnswer === 'string') : [] }
 }
