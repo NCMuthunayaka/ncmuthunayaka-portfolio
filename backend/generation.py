@@ -28,7 +28,7 @@ def generate(question, chunks):
         {'role': 'user', 'content': json.dumps({'question': question, 'public_evidence': [{'title': c['question'], 'text': c['shortAnswer']} for c in chunks]})}],
         'temperature': 0.1, 'max_completion_tokens': 500}
     request = Request('https://api.groq.com/openai/v1/chat/completions',
-                      data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + os.environ['GROQ_API_KEY']})
+                      data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'PortfolioBackend/1.0', 'Authorization': 'Bearer ' + os.environ['GROQ_API_KEY']})
     try:
         with urlopen(request, timeout=5) as response:
             result = json.load(response)
