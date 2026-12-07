@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './navy.css'
@@ -22,12 +22,13 @@ function Link({ href, children, className = '', onClick, ...props }) { return <a
 function Header() {
   const { profile } = useContent()
   const [open, setOpen] = useState(false)
+  const menuButton = useRef(/** @type {HTMLButtonElement | null} */ (null))
   const currentPath = window.location.pathname
-  useEffect(() => { const close = (e) => { if (e.key === 'Escape') setOpen(false) }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [])
+  useEffect(() => { const close = (e) => { if (e.key === 'Escape' && open) { setOpen(false); menuButton.current?.focus() } }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [open])
   return <header className="site-header"><div className="container nav-wrap">
     <Link href="/" className="brand header-brand"><img className="brand-monogram" src="/nc-monogram.svg" alt="" width="42" height="42" /><span className="brand-name">{profile.name}</span></Link>
-    <button className="menu-button" aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen(!open)}><i></i><i></i></button>
-    <nav className={open ? 'nav open' : 'nav'}>{navItems.map(([path, label]) => <Link key={path} href={path} aria-current={currentPath === path || (path !== '/' && currentPath.startsWith(path + '/')) ? 'page' : undefined} className={`nav-link ${currentPath === path || (path === '/projects' && currentPath.startsWith('/projects/')) || (path === '/blog' && currentPath.startsWith('/blog/')) ? 'active' : ''}`} onClick={() => setOpen(false)}>{label}</Link>)}</nav>
+    <button ref={menuButton} className="menu-button" aria-label="Toggle navigation" aria-controls="primary-navigation" aria-expanded={open} onClick={() => setOpen(!open)}><i></i><i></i></button>
+    <nav id="primary-navigation" aria-label="Main navigation" className={open ? 'nav open' : 'nav'}>{navItems.map(([path, label]) => <Link key={path} href={path} aria-current={currentPath === path || (path !== '/' && currentPath.startsWith(path + '/')) ? 'page' : undefined} className={`nav-link ${currentPath === path || (path === '/projects' && currentPath.startsWith('/projects/')) || (path === '/blog' && currentPath.startsWith('/blog/')) ? 'active' : ''}`} onClick={() => setOpen(false)}>{label}</Link>)}</nav>
     <Link href="/contact" className="nav-cta">Let’s talk <ActionIcon /></Link>
   </div></header>
 }
