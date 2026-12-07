@@ -1,3 +1,4 @@
+/** @type {import('./content-types').Profile} */
 export const fallbackProfile = {
   name: 'M P Nayana Chandupa Muthunayaka', shortName: 'NC',
   intro: 'Software Engineering undergraduate exploring applied AI through practical projects.',
@@ -9,6 +10,7 @@ export const fallbackProfile = {
   linkedin: 'https://www.linkedin.com/in/muthunayaka',
   skills: ['Python', 'AWS', 'FastAPI', 'React'],
 }
+/** @type {import('./content-types').Project[]} */
 export const fallbackProjects = [
   { id: '01', slug: 'govisense', title: 'GoviSense', category: 'AI + agriculture', type: 'Agricultural forecasting', tone: 'sage',
     description: 'Agricultural supply-pressure and price forecasting for Sri Lanka, with Anuradhapura as the pilot district.',
@@ -25,12 +27,14 @@ export const fallbackProjects = [
     repo: 'https://github.com/NCMuthunayaka/gnss_gaussian_sld99__processor',
   },
 ].map(p => ({ ...p, contribution: 'Individual contribution and adapted components are awaiting the owner’s review.', decision: '', improvements: [], attribution: 'Repository summary supplied in the owner’s input notes. No individual authorship or measured performance is inferred.', featured: true }))
+/** @type {import('./content-types').Activity[]} */
 export const fallbackActivities = [
   { title: 'Teller internship', organization: 'People’s Bank', dates: 'December 2023 – July 2024', summary: 'Experience in a professional banking environment.' },
   { title: 'Design team lead', organization: 'WIE HOPE 2.0', summary: 'Design coordination and team leadership.' },
   { title: 'Event organizer', organization: 'Pawra 2025', dates: '15 October 2025', summary: 'Event organization and programme coordination.' },
   { title: 'Owner', organization: 'Bluepearl', dates: 'October 2023 – present', summary: 'Ornamental fish breeding and supply.' },
 ]
+/** @type {import('./content-types').Content} */
 export const fallbackContent = { profile: fallbackProfile, projects: fallbackProjects, posts: [], activities: fallbackActivities, faqs: [] }
 export const validSlug = value => typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 export function safeURL(value) { try { const u = new URL(value); return ['https:', 'http:'].includes(u.protocol) ? u.href : null } catch { return null } }
@@ -41,6 +45,9 @@ export const query = `{
  "activities": *[_type == "activity"] | order(order asc),
  "faqs": *[_type == "faq" && visibleToAssistant == true]{question, shortAnswer, linkedSourceURL}
 }`
+/** @param {{projectId?: string, dataset?: string, signal?: AbortSignal}} options
+ * @param {typeof fetch} fetcher
+ * @returns {Promise<import('./content-types').Content>} */
 export async function fetchContent({ projectId, dataset = 'production', signal }, fetcher = fetch) {
   if (!projectId) return fallbackContent
   if (!/^[a-z0-9-]+$/.test(projectId) || !/^[a-zA-Z0-9_-]+$/.test(dataset)) throw new Error('Invalid CMS configuration')

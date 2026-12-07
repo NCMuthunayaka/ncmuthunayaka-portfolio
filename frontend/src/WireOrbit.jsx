@@ -2,10 +2,12 @@ import React, { useEffect, useRef } from 'react'
 import './wire-orbit.css'
 
 export default function WireOrbit() {
-  const svg = useRef(null)
+  const svg = useRef(/** @type {SVGSVGElement | null} */ (null))
   useEffect(() => {
+    if (!svg.current) return
     const trigger = svg.current.closest('button')
     const arm = svg.current.querySelector('.waving-arm')
+    if (!trigger || !arm) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let animation
     const wave = () => {

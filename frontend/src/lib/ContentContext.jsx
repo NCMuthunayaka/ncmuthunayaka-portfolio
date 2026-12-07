@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { fallbackContent, fallbackProfile, fetchContent } from './content.mjs'
-const Context = createContext(fallbackContent)
+const Context = createContext(/** @type {import('./content-types').ContentState} */ ({ ...fallbackContent, status: 'local', retry: () => {} }))
 export const useContent = () => useContext(Context)
 export function ContentProvider({ children }) {
   const configured = Boolean(import.meta.env.VITE_SANITY_PROJECT_ID)
   const [content, setContent] = useState(configured ? { profile: fallbackProfile, projects: [], posts: [], activities: [], faqs: [] } : fallbackContent)
-  const [status, setStatus] = useState(configured ? 'loading' : 'local')
+  const [status, setStatus] = useState(/** @type {import('./content-types').ContentStatus} */ (configured ? 'loading' : 'local'))
   const [revision, setRevision] = useState(0)
   const retry = () => setRevision(v => v + 1)
   useEffect(() => {

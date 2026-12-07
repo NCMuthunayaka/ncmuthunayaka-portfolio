@@ -8,8 +8,8 @@ import './orbit-raised.css'
 
 export default function PortfolioCompanion() {
   const [open, setOpen] = useState(false)
-  const trigger = useRef(null)
-  const closeButton = useRef(null)
+  const trigger = useRef(/** @type {HTMLButtonElement | null} */ (null))
+  const closeButton = useRef(/** @type {HTMLButtonElement | null} */ (null))
   const close = () => { setOpen(false); trigger.current?.focus() }
   useEffect(() => {
     if (!open) return
