@@ -61,9 +61,29 @@ class PortfolioApiTests(unittest.TestCase):
         self.assertEqual(response.json['sources'][0]['url'], docs[0]['linkedSourceURL'])
 
     def test_unrelated_question_has_no_invented_answer(self):
-        with patch('app.load_corpus', return_value=[{'question': 'Which projects use Python?', 'shortAnswer': 'GNSS uses Python.'}]):
+        with patch('app.load_corpus', return_value=[{'question': 'Which projects use Python?', 'shortAnswer': 'GNSS uses Python.'}]), patch('app.generate') as provider:
             response = self.client.post('/api/ask', json={'question': 'Predict tomorrow weather'})
         self.assertIn('No approved answer', response.json['answer'])
+        provider.assert_not_called()
+
+    def test_provider_failure_preserves_limitations_and_team_attribution(self):
+        evidence = 'GNSS is team work. Nayana implemented filtering. Preliminary accuracy is not independently verified.'
+        docs = [{'kind': 'content', 'question': 'GNSS accuracy', 'shortAnswer': evidence,
+                 'linkedSourceURL': '/projects/gnss'}]
+        with patch('app.load_corpus', return_value=docs), patch('app.generate', return_value=None):
+            response = self.client.post('/api/ask', json={'question': 'GNSS accuracy'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['mode'], 'retrieval-only')
+        self.assertEqual(response.json['answer'], evidence)
+        self.assertEqual(response.json['sources'], [{'title': 'GNSS accuracy', 'url': '/projects/gnss'}])
+
+    def test_approved_faq_bypasses_generation(self):
+        docs = [{'question': 'GNSS accuracy', 'shortAnswer': 'Not independently verified.',
+                 'linkedSourceURL': 'https://example.com/evidence'}]
+        with patch('app.load_corpus', return_value=docs), patch('app.generate') as provider:
+            response = self.client.post('/api/ask', json={'question': 'GNSS accuracy'})
+        self.assertEqual(response.json['answer'], docs[0]['shortAnswer'])
+        provider.assert_not_called()
 
     def test_foreign_origin_is_not_allowed(self):
         response = self.client.post('/api/ask', json={'question': 'hello'}, headers={'Origin': 'https://untrusted.example'})
