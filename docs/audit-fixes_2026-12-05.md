@@ -1,5 +1,7 @@
 # Audit remediation — 5 December 2026
 
+Historical snapshot: the account blockers and check counts below describe 5 December. See [current launch decisions](current-launch-decisions.md) for the subsequent verified Groq smoke test, owner access, two-project publication, browser CORS results and current verification. Those results supersede the corresponding blocked entries here; deployment remains deferred.
+
 The previous report counted 31 DONE checks out of 86 in-scope checks: **36.0%**, not the printed 0.0%. This ratio measures verified audit checks, not code volume. The historical report is retained; it is not updated to claim unexecuted acceptance tests pass.
 
 The owner now requests remediation and selected **Groq** for the source-grounded assistant. Render setup/deployment is explicitly deferred. Earlier résumé/blog/screenshot publication constraints remain in force.

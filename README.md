@@ -1,6 +1,6 @@
 # AI Engineering Portfolio
 
-Updated 5 December 2026. See [audit remediation and remaining verification](docs/audit-fixes_2026-12-05.md) and [CMS and release guide](docs/cms-release-guide.md). Render deployment is deferred by the owner.
+Updated 7 December 2026. See [current verification and launch decisions](docs/current-launch-decisions.md), [historical audit remediation](docs/audit-fixes_2026-12-05.md) and [CMS and release guide](docs/cms-release-guide.md). Render deployment is deferred by the owner.
 
 The project has three independently deployable applications:
 
@@ -62,6 +62,8 @@ Frontend variables: `VITE_SANITY_PROJECT_ID`, `VITE_SANITY_DATASET`, `VITE_API_U
 
 Studio variables: `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET`. Copy `studio/.env.example` to `studio/.env`, then run `npm --prefix studio install` and `npm --prefix studio run dev`. These IDs are not credentials. Studio editing uses Sanity login and project membership.
 
+Studio dependency checks: use Node 24, run `npm --prefix studio test` for the scoped CLI dependency compatibility checks, `npm --prefix studio run build` for compilation, and `npm --prefix studio audit` for current advisories. The minimatch/tar overrides address CLI dependency advisories; retain the compatibility tests when updating them. See the dated verification record for results and remaining live-editor checks.
+
 Backend variables must be exported in the shell or configured by the hosting service; Flask does not automatically load the example file. On Windows, save local settings as plain `NAME=value` lines in the Git-ignored `backend/.env`, then run `powershell -NoProfile -File scripts/start-backend.ps1`. Existing process environment settings take precedence. Alternatively, export settings and run `backend/.venv/Scripts/python.exe backend/app.py`; use Gunicorn on Render/Linux.
 
 Run `backend/.venv/Scripts/python.exe scripts/check-groq.py` to check local Groq authentication and make one small generation request using public sample facts. It never prints the key or provider error body. If no model is configured, it tries an available chat model from its explicit candidate list and saves that model ID to the existing local environment file only after successful generation. This check can incur provider usage and does not verify live Sanity retrieval or certify answer accuracy. Keep credentials out of chat, frontend variables, tracked files and reports.
@@ -70,7 +72,7 @@ Content refresh: browser refreshes published data every minute; the API caches i
 
 The build generates per-route metadata, `sitemap.xml`, and `robots.txt`. It does not server-render article bodies. Existing SPA rewrites support direct links.
 
-Checks: `npm run check`, `npm run build`, `node scripts/seo-check.mjs`, and the backend command below. Type checking currently covers the guide contracts, not every legacy JSX file. Install browser tooling with `npm ci` and `npx playwright install chromium`, then run `npm run test:browser`; it starts and stops its own fixture server. Set `BROWSER_EXECUTABLE` to an existing Chromium binary if Playwright's matching browser is unavailable. Browser regression fixtures cover populated project/article, assistant API errors and outage flows without modifying the real dataset; they do not prove live CMS permissions. The separate `node scripts/accessibility-check.cjs` command expects the frontend running on port 5173. `npm run build:check` creates an offline, noindex smoke build; use the normal build with live CMS and site configuration for release.
+Checks: `npm run check`, `npm run build`, `node scripts/seo-check.mjs`, and the backend command below. Type checking covers every source JS/JSX module, with shared CMS and assistant-result contracts and strict null checks. Legacy parameters still permit implicit types; this is not complete runtime validation of CMS/provider JSON. Install browser tooling with `npm ci` and `npx playwright install chromium`, then run `npm run test:browser`; it starts and stops its own fixture server. Set `BROWSER_EXECUTABLE` to an existing Chromium binary if Playwright's matching browser is unavailable. Browser regression fixtures cover 30 route/viewport combinations, 20 axe accessibility scans, mobile Escape focus restoration, populated project/article, assistant API errors and outage flows without modifying the real dataset; they do not prove live CMS permissions. The separate `node scripts/accessibility-check.cjs` command expects the frontend running on port 5173. `npm run build:check` creates an offline, noindex smoke build; use the normal build with live CMS and site configuration for release.
 
 For network-isolated verification, `npm run build:check` generates a noindex **offline smoke build** using local fallback content. This is not a production release artifact. Run the real build against Sanity before release. Metadata tests read the generated route manifest and do not assume a fixed set of projects.
 
