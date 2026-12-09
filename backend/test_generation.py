@@ -9,6 +9,17 @@ from generation import generate, MAX_RESPONSE_BYTES
 
 
 class GroundingTests(unittest.TestCase):
+    def test_overlong_answers_fall_back_instead_of_losing_qualifiers(self):
+        env = {'ENABLE_GENERATION': 'true', 'GROQ_API_KEY': 'test', 'GROQ_MODEL': 'test'}
+        for content in ('word ' * 151, 'x' * 1801, 'word ' * 149 + 'preliminary.'):
+            payload = {'choices': [{'finish_reason': 'stop', 'message': {'content': content}}]}
+            with self.subTest(length=len(content)), patch.dict(os.environ, env), patch('generation.urlopen', return_value=io.BytesIO(json.dumps(payload).encode())):
+                answer = generate('test', [{'question': 'Test', 'shortAnswer': 'Evidence'}])
+                if content.endswith('preliminary.'):
+                    self.assertEqual(answer, content)
+                else:
+                    self.assertIsNone(answer)
+
     def test_oversized_response_is_bounded_and_rejected(self):
         env = {'ENABLE_GENERATION': 'true', 'GROQ_API_KEY': 'test', 'GROQ_MODEL': 'test'}
         payload = {'choices': [{'finish_reason': 'stop', 'message': {'content': 'Brief answer.'}}], 'padding': 'x' * MAX_RESPONSE_BYTES}

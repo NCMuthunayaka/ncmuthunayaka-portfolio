@@ -49,9 +49,12 @@ def generate(question, chunks):
         if not isinstance(message, dict) or not isinstance(message.get('content'), str):
             return None
         text = message['content'].strip()
+        # Reject overlong answers instead of cutting off caveats or attribution.
+        if len(text) > 1800 or len(text.split()) > 150:
+            return None
         # Model-provided URLs never become citations or clickable output.
         text = re.sub(r'https?://\S+|www\.\S+', '[see sources below]', text)
-        return text[:1800] or None
+        return text or None
     except (HTTPException, OSError, ValueError, KeyError, IndexError, TypeError):
         logging.getLogger(__name__).warning('Generation unavailable; serving retrieved public evidence')
         return None
