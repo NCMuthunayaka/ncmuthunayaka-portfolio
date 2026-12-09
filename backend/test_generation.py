@@ -2,12 +2,19 @@ import io
 import json
 import os
 import unittest
+from http.client import IncompleteRead, BadStatusLine
 from unittest.mock import patch
 from corpus import build_chunks, retrieve_chunks
 from generation import generate
 
 
 class GroundingTests(unittest.TestCase):
+    def test_broken_http_responses_fall_back(self):
+        env = {'ENABLE_GENERATION': 'true', 'GROQ_API_KEY': 'test', 'GROQ_MODEL': 'test'}
+        for error in (IncompleteRead(b'partial'), BadStatusLine('invalid')):
+            with self.subTest(error=type(error).__name__), patch.dict(os.environ, env), patch('generation.urlopen', side_effect=error):
+                self.assertIsNone(generate('test', [{'question': 'Test', 'shortAnswer': 'Evidence'}]))
+
     def test_corpus_contains_published_allowlisted_fields(self):
         data = {'profile': {'availability': 'June 2027', 'privateNote': 'SECRET'}, 'projects': [
             {'_id': 'p1', 'title': 'GoviSense', 'slug': 'govisense', 'summary': 'Agricultural forecasting', 'stage': 'complete'},

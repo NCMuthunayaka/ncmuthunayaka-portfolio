@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+from http.client import HTTPException
 from urllib.request import Request, urlopen
 
 
@@ -46,6 +47,6 @@ def generate(question, chunks):
         # Model-provided URLs never become citations or clickable output.
         text = re.sub(r'https?://\S+|www\.\S+', '[see sources below]', text)
         return text[:1800] or None
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
+    except (HTTPException, OSError, ValueError, KeyError, IndexError, TypeError):
         logging.getLogger(__name__).warning('Generation unavailable; serving retrieved public evidence')
         return None
