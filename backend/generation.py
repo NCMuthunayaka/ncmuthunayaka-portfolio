@@ -6,6 +6,8 @@ import re
 from http.client import HTTPException
 from urllib.request import Request, urlopen
 
+MAX_RESPONSE_BYTES = 64 * 1024
+
 
 def configured():
     return os.getenv('ENABLE_GENERATION', 'false').lower() == 'true' and bool(os.getenv('GROQ_API_KEY')) and bool(os.getenv('GROQ_MODEL'))
@@ -32,7 +34,10 @@ def generate(question, chunks):
                       data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'PortfolioBackend/1.0', 'Authorization': 'Bearer ' + os.environ['GROQ_API_KEY']})
     try:
         with urlopen(request, timeout=5) as response:
-            result = json.load(response)
+            body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            return None
+        result = json.loads(body)
         if not isinstance(result, dict) or not isinstance(result.get('choices'), list) or not result['choices']:
             return None
         candidate = result['choices'][0]

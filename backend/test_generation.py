@@ -5,10 +5,18 @@ import unittest
 from http.client import IncompleteRead, BadStatusLine
 from unittest.mock import patch
 from corpus import build_chunks, retrieve_chunks
-from generation import generate
+from generation import generate, MAX_RESPONSE_BYTES
 
 
 class GroundingTests(unittest.TestCase):
+    def test_oversized_response_is_bounded_and_rejected(self):
+        env = {'ENABLE_GENERATION': 'true', 'GROQ_API_KEY': 'test', 'GROQ_MODEL': 'test'}
+        payload = {'choices': [{'finish_reason': 'stop', 'message': {'content': 'Brief answer.'}}], 'padding': 'x' * MAX_RESPONSE_BYTES}
+        response = io.BytesIO(json.dumps(payload).encode())
+        with patch.dict(os.environ, env), patch('generation.urlopen', return_value=response), patch.object(response, 'read', wraps=response.read) as read:
+            self.assertIsNone(generate('test', [{'question': 'Test', 'shortAnswer': 'Evidence'}]))
+            read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+
     def test_broken_http_responses_fall_back(self):
         env = {'ENABLE_GENERATION': 'true', 'GROQ_API_KEY': 'test', 'GROQ_MODEL': 'test'}
         for error in (IncompleteRead(b'partial'), BadStatusLine('invalid')):
