@@ -10,3 +10,4 @@ backend/__pycache__/
 studio/dist/
 backend/.rate-limits.sqlite3*
 *.pyc
+~$*.docx
