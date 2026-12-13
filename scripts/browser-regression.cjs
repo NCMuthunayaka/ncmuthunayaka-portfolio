@@ -10,6 +10,7 @@ const fixture = { profile: { name: 'Test Owner', intro: 'Test profile introducti
   try {
     const context = await browser.newContext({ reducedMotion: 'reduce' })
     const page = await context.newPage()
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
     const errors = []; page.on('pageerror', e => errors.push(e.message))
     let outage = false
     await page.route('**/*.api.sanity.io/**', route => outage ? route.abort() : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ result: fixture }) }))
