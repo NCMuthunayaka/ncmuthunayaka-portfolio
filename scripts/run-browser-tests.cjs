@@ -16,8 +16,10 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host
       await new Promise(resolve => setTimeout(resolve, 250))
     }
     if (!ready) throw new Error('Test server did not become ready')
-    const child = spawn(process.execPath, [path.join(__dirname, 'browser-regression.cjs')], { env: { ...process.env, BASE_URL: base }, stdio: 'inherit', windowsHide: true })
-    const [code] = await once(child, 'exit')
-    process.exitCode = code === 0 ? 0 : 1
+    for (const script of ['assistant-regression.cjs', 'browser-regression.cjs']) {
+      const child = spawn(process.execPath, [path.join(__dirname, script)], { env: { ...process.env, BASE_URL: base }, stdio: 'inherit', windowsHide: true })
+      const [code] = await once(child, 'exit')
+      if (code !== 0) { process.exitCode = 1; break }
+    }
   } finally { server.kill() }
 })().catch(error => { console.error(error); process.exitCode = 1; server.kill() })
