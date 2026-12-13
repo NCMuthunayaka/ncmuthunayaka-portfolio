@@ -1,10 +1,12 @@
-const { chromium, expect } = require('@playwright/test')
+const { expect } = require('@playwright/test')
+const { launchBrowser, browserName } = require('./test-browser.cjs')
 const assert = require('node:assert/strict')
 const origin = process.env.BASE_URL || 'http://127.0.0.1:5173'
 const fixture = { profile: { name: 'Test Owner' }, projects: [{ id: 'evidence', slug: 'evidence', title: 'Published evidence' }], posts: [], activities: [], faqs: [] }
 
 ;(async () => {
-  const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) })
+  const browser = await launchBrowser()
+  console.log(`Assistant regression browser: ${browserName}, ${browser.version()}`)
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } })
     const errors = []

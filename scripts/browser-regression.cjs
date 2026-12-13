@@ -1,4 +1,5 @@
-const { chromium, expect } = require('@playwright/test')
+const { expect } = require('@playwright/test')
+const { launchBrowser, browserName } = require('./test-browser.cjs')
 const assert = require('node:assert/strict')
 const AxeBuilder = require('@axe-core/playwright').default
 const origin = process.env.BASE_URL || 'http://127.0.0.1:5173'
@@ -6,7 +7,8 @@ const project = { _id: 'test-project', id: 'test-project', title: 'Test project'
 const block = (key, text, level = 1) => ({ _type: 'block', _key: key, style: 'normal', listItem: 'number', level, markDefs: [], children: [{ _type: 'span', _key: key + 's', text, marks: [] }] })
 const fixture = { profile: { name: 'Test Owner', intro: 'Test profile introduction', availability: 'June 2027', skills: ['Python'] }, projects: [project], posts: [{ title: 'Test article', slug: 'test-article', excerpt: 'Test excerpt', body: [block('one', 'First item'), block('nested', 'Nested item', 2), block('two', 'Second item')] }], activities: [], faqs: [] }
 ;(async () => {
-  const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) })
+  const browser = await launchBrowser()
+  console.log(`Portfolio regression browser: ${browserName}, ${browser.version()}`)
   try {
     const context = await browser.newContext({ reducedMotion: 'reduce' })
     const page = await context.newPage()
