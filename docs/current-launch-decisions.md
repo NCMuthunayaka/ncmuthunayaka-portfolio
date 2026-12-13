@@ -1,5 +1,7 @@
 # Launch decisions — updated 7 December 2026
 
+For subsequent assistant reliability, citation safety, browser coverage and CI changes, see the [13 December audit follow-up](audit-followup_2026-12-13.md). The dated live-account observations below have not been rerun by that follow-up.
+
 Sanity project `3ki1lb0f`, dataset `production`, is accessible through the owner's GitHub CLI login as of 6 December. The Google login listed no projects. Both local frontend origins (`http://localhost:5173` and `http://127.0.0.1:5173`) were added to CORS without credentials; the existing Studio origin was preserved. After explicit owner approval, GoviSense and GNSS were published in one transaction. Real Chrome fetches from both frontend origins succeeded and returned one published profile, those two complete projects and zero articles. `node scripts/check-sanity-local.cjs` repeats this anonymous browser check. Render remains deferred. Portfolio repository: https://github.com/NCMuthunayaka/ncmuthunayaka-portfolio.git.
 
 Launch selection: GoviSense (complete), GNSS Gaussian SLD99 Processor (complete), WhisperHive (confirmed new display name for Learnify; complete), WadaLink (in progress). Project screenshots are deferred. Launch without a blog article and retain Request résumé. New selections supersede the earlier two-project launch selection. GNSS contribution details were supplied on 6 December and incorporated into the local draft as owner-reported attribution. WhisperHive and WadaLink contributions remain incomplete.

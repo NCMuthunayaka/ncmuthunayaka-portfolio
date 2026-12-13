@@ -14,11 +14,44 @@ jobs:
       - run: npm --prefix frontend run lint
       - run: npm --prefix frontend run typecheck
       - run: npm --prefix frontend test
-      - run: npm run build
+      - run: npm run build:check
       - run: node scripts/seo-check.mjs
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm --prefix frontend ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browser
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+  studio:
+    runs-on: ubuntu-latest
+    env:
+      SANITY_STUDIO_PROJECT_ID: test-fixture
+      SANITY_STUDIO_DATASET: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm --prefix studio ci
+      - run: npm --prefix studio test
+      - run: npm --prefix studio run build
   backend:
     runs-on: ubuntu-latest
     steps:
