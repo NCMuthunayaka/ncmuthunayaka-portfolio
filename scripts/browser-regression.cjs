@@ -1,4 +1,4 @@
-const { chromium } = require('@playwright/test')
+const { chromium, expect } = require('@playwright/test')
 const assert = require('node:assert/strict')
 const AxeBuilder = require('@axe-core/playwright').default
 const origin = process.env.BASE_URL || 'http://127.0.0.1:5173'
@@ -34,13 +34,27 @@ const fixture = { profile: { name: 'Test Owner', intro: 'Test profile introducti
     await page.goto(origin + '/blog/test-article')
     await page.locator('.article-body ol ol').waitFor()
     assert.equal(await page.locator('.article-body ol').count(), 2)
+    const hostileText = '<img src=x onerror="window.injected=true">'
+    const unsafeLinks = ['javascript:window.injected=true', 'data:text/html,<script>bad</script>', '//evil.test', '/\\evil.test']
+    fixture.posts[0].body = [
+      { _type: 'block', _key: 'hostile', style: 'normal', markDefs: [], children: [{ _type: 'span', _key: 'text', text: hostileText, marks: [] }] },
+      { _type: 'codeBlock', _key: 'code', code: '<script>window.injected=true</script>' },
+      ...unsafeLinks.map((href, i) => ({ _type: 'block', _key: `unsafe${i}`, style: 'normal', markDefs: [{ _type: 'link', _key: 'link', href }], children: [{ _type: 'span', _key: 'text', text: `Unsafe link ${i}`, marks: ['link'] }] })),
+      { _type: 'block', _key: 'safe', style: 'normal', markDefs: [{ _type: 'link', _key: 'link', href: 'https://example.com/evidence' }], children: [{ _type: 'span', _key: 'text', text: 'Safe article source', marks: ['link'] }] },
+    ]
+    await page.reload()
+    await expect(page.locator('.article-body')).toContainText(hostileText)
+    await expect(page.locator('.article-body script, .article-body img')).toHaveCount(0)
+    await expect(page.locator('.article-body a')).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Safe article source', exact: true })).toHaveAttribute('href', 'https://example.com/evidence')
+    assert.equal(await page.evaluate(() => window.injected), undefined)
     await page.goto(origin + '/assistant')
     await page.getByRole('button', { name: 'What internship are you seeking?' }).waitFor()
     await page.getByLabel('Ask about the portfolio', { exact: true }).fill('When are you available?')
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     await page.locator('.assistant-panel [role=status]').getByText(/June 2027/).waitFor()
     let apiMode = 'success'
-    await page.route('http://assistant.test/api/ask', route => route.fulfill({ status: apiMode === 'quota' ? 429 : 200, contentType: 'application/json', body: JSON.stringify(apiMode === 'malformed' ? { answer: null } : { answer: 'Grounded fixture answer', sources: [null, { title: 'Evidence', url: '/projects/test-project' }] }) }))
+    await page.route('http://assistant.test/api/ask', route => route.fulfill({ status: apiMode === 'quota' ? 429 : 200, contentType: 'application/json', body: JSON.stringify(apiMode === 'malformed' ? { answer: null } : { answer: 'Grounded fixture answer', sources: [null, ...unsafeLinks.map(url => ({ title: 'Unsafe citation', url })), { title: 'Evidence', url: '/projects/test-project' }] }) }))
     const askApi = async () => {
       await page.getByLabel('Ask about the portfolio', { exact: true }).fill('Describe forecast evaluation')
       await page.getByRole('button', { name: 'Ask', exact: true }).click()
@@ -48,6 +62,7 @@ const fixture = { profile: { name: 'Test Owner', intro: 'Test profile introducti
     await askApi()
     await page.getByText('Grounded fixture answer', { exact: true }).waitFor()
     await page.getByRole('link', { name: 'Evidence', exact: true }).waitFor()
+    await expect(page.getByRole('link', { name: 'Unsafe citation', exact: true })).toHaveCount(0)
     for (const mode of ['quota', 'malformed']) {
       apiMode = mode
       await askApi()

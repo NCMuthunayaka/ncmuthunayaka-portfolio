@@ -38,6 +38,17 @@ export const fallbackActivities = [
 export const fallbackContent = { profile: fallbackProfile, projects: fallbackProjects, posts: [], activities: fallbackActivities, faqs: [] }
 export const validSlug = value => typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 export function safeURL(value) { try { const u = new URL(value); return ['https:', 'http:'].includes(u.protocol) ? u.href : null } catch { return null } }
+/** Allow public web URLs and local paths, excluding browser-normalized external paths. */
+export function safeSourceURL(value) {
+  if (typeof value !== 'string') return null
+  if (value.startsWith('/') && ![...value].some(char => char === '\\' || char <= ' ')) {
+    try {
+      const url = new URL(value, 'https://portfolio.invalid')
+      if (url.origin === 'https://portfolio.invalid') return url.pathname + url.search + url.hash
+    } catch { return null }
+  }
+  return safeURL(value)
+}
 export const query = `{
  "profile": *[_type == "profile" && _id == "profile"][0]{..., "resumeURL": resumeFile.asset->url},
  "projects": *[_type == "project"] | order(orderRank asc){..., "id": _id, "slug": slug.current, "description": summary, "tags": stack, "repo": repoURL, "demo": demoURL, "contribution": role, "decision": decisions, "imageURL": image.asset->url, "imageAlt": image.alt, "architectureURL": architecture.asset->url, "architectureAlt": architecture.alt, "fallbackURL": fallbackImage.asset->url, "fallbackAlt": fallbackImage.alt},
