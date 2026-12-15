@@ -19,6 +19,10 @@ def tokens(text):
     return set(re.findall(r'[a-z0-9]+', text.lower())) - STOP
 
 def safe_url(value):
+    if not isinstance(value, str) or re.search(r'[\s\\\x00-\x1f\x7f]', value):
+        return None
+    if value in ('/projects', '/contact', '/about') or re.fullmatch(r'/(projects|blog)/[a-z0-9]+(?:-[a-z0-9]+)*', value):
+        return value
     try:
         parsed = urlparse(value or '')
         return value if parsed.scheme in ('http', 'https') and parsed.netloc else None

@@ -58,7 +58,7 @@ def ask():
         sources = []
         for chunk in chunks:
             url = chunk.get('linkedSourceURL', '')
-            if (safe_url(url) or url.startswith(('/projects/', '/blog/')) or url in ('/contact', '/about')) and not any(s['url'] == url for s in sources):
+            if safe_url(url) and not any(s['url'] == url for s in sources):
                 sources.append({'title': chunk['question'], 'url': url})
         return jsonify(answer=answer or '\n\n'.join(c['shortAnswer'] for c in chunks[:2]), sources=sources,
                        mode='grounded-generation' if answer else 'retrieval-only',

@@ -21,6 +21,14 @@ class PortfolioApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json['status'], 'ok')
 
+    def test_unsafe_retrieved_citations_are_removed(self):
+        for url in ('/projects/../evil', '/projects/\\evil', '//evil.example', 'https://good.example\\@evil.example', 'javascript:alert(1)'):
+            docs = [{'kind': 'content', 'question': 'Python project', 'shortAnswer': 'Python analysis', 'linkedSourceURL': url}]
+            with self.subTest(url=url), patch('app.allow', return_value=(True, 0)), patch('app.load_corpus', return_value=docs), patch('app.generate', return_value=None):
+                response = self.client.post('/api/ask', json={'question': 'Python project'})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json['sources'], [])
+
     def test_missing_question(self):
         response = self.client.post('/api/ask', json={})
         self.assertEqual(response.status_code, 400)
