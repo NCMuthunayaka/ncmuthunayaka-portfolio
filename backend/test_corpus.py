@@ -35,6 +35,14 @@ class CorpusTests(unittest.TestCase):
     def test_unsafe_source_is_rejected(self):
         self.assertIsNone(corpus.safe_url('javascript:alert(1)'))
 
+    def test_malformed_cms_records_fall_back(self):
+        for data in ({'profile': 'invalid'}, {'projects': [None]}, {'posts': {}},
+                     {'profile': {'skills': [42]}}, {'projects': [{'title': 42}]},
+                     {'posts': [{'body': [{'_type': 'block', 'children': None}]}]}):
+            corpus._expires = 0
+            with self.subTest(data=data), patch('corpus.urlopen', return_value=io.BytesIO(json.dumps({'result': data}).encode())):
+                self.assertEqual(corpus.load_corpus(), [])
+
     def test_broken_or_oversized_response_discards_expired_evidence(self):
         for response in (b'x' * (corpus.MAX_CORPUS_BYTES + 1), b'{invalid'):
             corpus._expires = 0

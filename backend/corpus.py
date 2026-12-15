@@ -78,6 +78,30 @@ def build_chunks(data):
         return [d for d in data if isinstance(d, dict) and isinstance(d.get('question'), str) and isinstance(d.get('shortAnswer'), str)]
     if not isinstance(data, dict):
         raise ValueError('Invalid public corpus')
+    profile = data.get('profile')
+    if profile is not None and not isinstance(profile, dict):
+        raise ValueError('Invalid profile')
+    for collection in ('faqs', 'projects', 'posts'):
+        records = data.get(collection)
+        if records is not None and (not isinstance(records, list) or any(not isinstance(record, dict) for record in records)):
+            raise ValueError('Invalid public collection')
+    for record in [profile or {}, *(data.get('projects') or []), *(data.get('posts') or [])]:
+        for field, value in record.items():
+            if field == 'body':
+                if value is not None and not isinstance(value, list):
+                    raise ValueError('Invalid article body')
+                for block in value or []:
+                    if isinstance(block, dict) and block.get('_type') == 'block':
+                        spans = block.get('children', [])
+                        if not isinstance(spans, list) or any(not isinstance(span, dict) or not isinstance(span.get('text', ''), str) for span in spans):
+                            raise ValueError('Invalid article text')
+            elif field in ('skills', 'stack'):
+                if value is not None and (not isinstance(value, list) or any(not isinstance(item, str) for item in value)):
+                    raise ValueError('Invalid public tags')
+            elif value is not None and not isinstance(value, (str, int, float, bool)):
+                raise ValueError('Invalid public field')
+        if 'title' in record and not isinstance(record['title'], str):
+            raise ValueError('Invalid public title')
     chunks = []
 
     def add(title, text, url, identity):
