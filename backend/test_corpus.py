@@ -4,6 +4,7 @@ import os
 import unittest
 from unittest.mock import patch
 import corpus
+from http.client import IncompleteRead
 
 class CorpusTests(unittest.TestCase):
     def setUp(self):
@@ -33,3 +34,13 @@ class CorpusTests(unittest.TestCase):
 
     def test_unsafe_source_is_rejected(self):
         self.assertIsNone(corpus.safe_url('javascript:alert(1)'))
+
+    def test_broken_or_oversized_response_discards_expired_evidence(self):
+        for response in (b'x' * (corpus.MAX_CORPUS_BYTES + 1), b'{invalid'):
+            corpus._expires = 0
+            corpus._cache = [{'question': 'Old', 'shortAnswer': 'Removed'}]
+            with patch('corpus.urlopen', return_value=io.BytesIO(response)):
+                self.assertEqual(corpus.load_corpus(), [])
+        corpus._expires = 0
+        with patch('corpus.urlopen', side_effect=IncompleteRead(b'partial')):
+            self.assertEqual(corpus.load_corpus(), [])

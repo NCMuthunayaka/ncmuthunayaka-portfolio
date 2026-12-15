@@ -6,6 +6,7 @@ import json
 import threading
 import logging
 import math
+from http.client import HTTPException
 from collections import Counter
 from urllib.parse import urlencode, urlparse
 from urllib.request import urlopen
@@ -13,6 +14,7 @@ from urllib.request import urlopen
 _cache = []
 _expires = 0
 _lock = threading.Lock()
+MAX_CORPUS_BYTES = 2 * 1024 * 1024
 STOP = set('a an the is are what when how can i you me about do does to of my please'.split())
 
 def tokens(text):
@@ -49,10 +51,13 @@ def load_corpus():
         url = f'https://{project}.api.sanity.io/v2025-02-19/data/query/{dataset}?' + urlencode({'query': query, 'perspective': 'published'})
         try:
             with urlopen(url, timeout=8) as response:
-                documents = json.load(response)['result']
+                body = response.read(MAX_CORPUS_BYTES + 1)
+            if len(body) > MAX_CORPUS_BYTES:
+                raise ValueError('Public corpus too large')
+            documents = json.loads(body)['result']
             _cache = build_chunks(documents)
             _expires = time.monotonic() + 600
-        except (OSError, ValueError, KeyError, TypeError):
+        except (HTTPException, OSError, ValueError, KeyError, TypeError):
             logging.getLogger(__name__).warning('Public CMS corpus unavailable; expired content discarded')
             _cache = []
             _expires = time.monotonic() + 30
